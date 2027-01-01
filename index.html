@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>科內年菜訂購單</title>
+<style>
+body{font-family:system-ui,"Noto Sans TC",sans-serif;margin:0;background:#fff8ef;color:#33261a}
+main{max-width:680px;margin:auto;padding:20px 16px 120px}
+h1{font-size:28px;margin:8px 0}.sub{color:#7a5c3e;line-height:1.6}
+.dish{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #f0ddc4;border-radius:14px;padding:12px;margin:10px 0}
+.name{flex:1}.price{color:#9a6a35;font-size:14px}
+button{font:inherit;border:0;border-radius:999px;cursor:pointer}
+.qty button{width:40px;height:40px;font-size:22px;background:#f6e3c8}
+.qty span{display:inline-block;width:34px;text-align:center;font-weight:700;font-size:18px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid #ecd9bd;padding:12px 16px}
+.bar .inner{max-width:680px;margin:auto;display:flex;gap:10px;align-items:center}
+.total{flex:1;font-weight:700}.go{background:#c0392b;color:#fff;padding:14px 18px;font-weight:700}
+.go:disabled{background:#cbb9a3}.copy{background:#f6e3c8;padding:14px 14px}
+</style></head><body><main>
+<h1>科內年菜訂購單</h1>
+<p class="sub">訂購截止：2027 年 1 月 15 日 17:00。<br>選好數量後按「直接前往表單送出」，訂購明細與總金額會自動帶入表單，只要填姓名確認後送出，不用複製貼上。</p>
+<div id="list"></div>
+</main>
+<div class="bar"><div class="inner">
+<div class="total" id="total">尚未選擇</div>
+<button class="copy" id="copy" disabled>複製明細</button>
+<button class="go" id="go" disabled>直接前往表單送出</button>
+</div></div>
+<script>
+const DISHES=[["人參雞湯",650],["金線蓮雞湯",650],["黑蒜頭雞湯",650],["紅燒魚翅羹",600],["海產羹",650],["脆皮香豬腳（整支）",550],["珍品佛跳牆",650],["干貝櫻花蝦米糕",500],["麻香鴨肉米糕",500],["紅雞母魚（紅燒）",500],["筍乾腳庫",500],["養身藥膳蝦",600],["魷魚螺肉蒜湯",650],["三絲豬肉捲（三條）",350],["煙燻帝王鱈魚",700],["酸菜白肉鍋",700],["蜜汁排骨",500]];
+const FORM="https://docs.google.com/forms/d/e/1FAIpQLSfLkzFYCd2TS7JaSWJC0ZXP6L80zBhc3Gj_uETnPUVoCFTxsw/viewform";
+const ENTRY_DETAIL="entry.1156515105"; // 訂購品項明細欄位
+const qty=DISHES.map(()=>0), list=document.getElementById("list");
+DISHES.forEach(([name,price],i)=>{
+  const d=document.createElement("div");d.className="dish";
+  d.innerHTML=`<div class="name">${i+1}. ${name}<div class="price">NT$${price}</div></div>
+  <div class="qty"><button aria-label="減少">−</button><span>0</span><button aria-label="增加">＋</button></div>`;
+  const [minus,plus]=d.querySelectorAll("button"),span=d.querySelector("span");
+  minus.onclick=()=>{qty[i]=Math.max(0,qty[i]-1);span.textContent=qty[i];render()};
+  plus.onclick=()=>{qty[i]=Math.min(20,qty[i]+1);span.textContent=qty[i];render()};
+  list.appendChild(d);
+});
+function detail(){
+  const lines=[];let total=0,count=0;
+  DISHES.forEach(([name,price],i)=>{if(qty[i]){lines.push(`${i+1}. ${name} ×${qty[i]}（NT$${price*qty[i]}）`);total+=price*qty[i];count+=qty[i];}});
+  if(lines.length)lines.push(`訂購總金額：${total}`);
+  return {text:lines.join("\n"),total,count};
+}
+function render(){
+  const {total,count}=detail();
+  document.getElementById("total").textContent=count?`已選 ${count} 件，總金額 NT$${total.toLocaleString()}`:"尚未選擇";
+  document.getElementById("go").disabled=!count;
+  document.getElementById("copy").disabled=!count;
+}
+document.getElementById("go").onclick=()=>{
+  const url=`${FORM}?usp=pp_url&${ENTRY_DETAIL}=${encodeURIComponent(detail().text)}`;
+  window.open(url,"_blank");
+};
+document.getElementById("copy").onclick=async e=>{
+  await navigator.clipboard.writeText(detail().text);
+  e.target.textContent="已複製";setTimeout(()=>e.target.textContent="複製明細",1500);
+};
+render();
+</script></body></html>
